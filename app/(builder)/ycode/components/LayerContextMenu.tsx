@@ -27,6 +27,7 @@ import { useAssetsStore } from '@/stores/useAssetsStore';
 import { buildAssetUrlMap, collectLayerAssetIds } from '@/lib/asset-utils';
 import { canHaveChildren, canPasteIntoParent, LINK_NESTING_ERROR, findLayerById, getClassesString, regenerateInteractionIds, canCopyLayer, canDeleteLayer, regenerateIdsWithInteractionRemapping, removeLayerById, findParentAndIndex, insertLayerAfter, updateLayerProps, canConvertToCollection, isExcludedFromCollection, getCollectionVariable, getTextHeadingConversion, resetBindingsOnCollectionSourceChange } from '@/lib/layer-utils';
 import { getStyleIds } from '@/lib/layer-style-resolve';
+import { canConvertSection, getSectionConversion } from '@/lib/section-conversion';
 import { getWrappableLayers, wrapLayersInBlock } from '@/lib/wrap-layers';
 import { getLayerIcon, getLayerName } from '@/lib/layer-display-utils';
 import { sanitizeSlug } from '@/lib/page-utils';
@@ -827,6 +828,22 @@ function LayerContextMenuInner({
     }
   };
 
+  const sectionConversion = getSectionConversion(layer);
+  const canConvertToOrFromSection = useMemo(() => canConvertSection(layers, layerId), [layers, layerId]);
+
+  const handleConvertSection = () => {
+    if (isLocked || !sectionConversion || !canConvertToOrFromSection) return;
+
+    if (isComponentContext && editingComponentId) {
+      updateComponentAndBroadcast(updateLayerProps(getComponentLayers(), layerId, sectionConversion));
+    } else {
+      updateLayer(pageId, layerId, sectionConversion);
+      if (liveLayerUpdates) {
+        liveLayerUpdates.broadcastLayerUpdate(layerId, sectionConversion);
+      }
+    }
+  };
+
   const textHeadingConversion = layer ? getTextHeadingConversion(layer) : null;
   const showConvertTextHeading = !!textHeadingConversion && !isComponentInstance;
 
@@ -974,6 +991,19 @@ function LayerContextMenuInner({
                   name={textHeadingConversion.name === 'heading' ? 'heading' : 'text'}
                   className="size-3"
                 />
+              </ContextMenuShortcut>
+            </ContextMenuItem>
+          </>
+        )}
+
+        {sectionConversion && (
+          <>
+            <ContextMenuSeparator />
+
+            <ContextMenuItem onClick={handleConvertSection} disabled={isLocked || !canConvertToOrFromSection}>
+              {sectionConversion.name === 'section' ? 'Convert to section' : 'Convert to block'}
+              <ContextMenuShortcut>
+                <Icon name={sectionConversion.name === 'section' ? 'section' : 'block'} className="size-3" />
               </ContextMenuShortcut>
             </ContextMenuItem>
           </>
