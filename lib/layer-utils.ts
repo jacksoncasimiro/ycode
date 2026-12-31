@@ -1972,8 +1972,39 @@ export function regenerateInteractionIds(
   }));
 }
 
+const COLLECTION_LAYER_ID_JSON_REGEX = /("collection_layer_id"\s*:\s*")([^"]+)"/g;
+
+/**
+ * Point CMS bindings at regenerated collection layer IDs. Walks any binding holder
+ * (variables, settings, component overrides), including bindings serialized inside
+ * inline variable tags. IDs missing from the map (layers outside the copied tree) are kept.
+ */
+function remapCollectionLayerIds<T>(value: T, idMap: Map<string, string>): T {
+  if (typeof value === 'string') {
+    if (!value.includes('"collection_layer_id"')) return value;
+    return value.replace(
+      COLLECTION_LAYER_ID_JSON_REGEX,
+      (_match, prefix, id) => `${prefix}${idMap.get(id) ?? id}"`
+    ) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map(entry => remapCollectionLayerIds(entry, idMap)) as T;
+  }
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [
+      key,
+      (key === 'collection_layer_id' || key === 'collectionLayerId') && typeof entry === 'string'
+        ? idMap.get(entry) ?? entry
+        : remapCollectionLayerIds(entry, idMap),
+    ])
+  ) as T;
+}
+
 /**
  * Regenerate layer IDs, interaction IDs, tween IDs, and remap self-targeted interactions
+ * and CMS bindings to collection layers inside the copied tree.
  * When duplicating/pasting layers, all IDs must be regenerated to avoid conflicts
  */
 export function regenerateIdsWithInteractionRemapping(layer: Layer): Layer {
@@ -1996,7 +2027,12 @@ export function regenerateIdsWithInteractionRemapping(layer: Layer): Layer {
 
   // Second pass: regenerate interaction/tween IDs and remap layer_id references
   const remapInteractions = (l: Layer): Layer => {
-    let updatedLayer = l;
+    let updatedLayer = {
+      ...l,
+      ...(l.variables && { variables: remapCollectionLayerIds(l.variables, idMap) }),
+      ...(l.settings && { settings: remapCollectionLayerIds(l.settings, idMap) }),
+      ...(l.componentOverrides && { componentOverrides: remapCollectionLayerIds(l.componentOverrides, idMap) }),
+    };
 
     // If layer has interactions, regenerate IDs and remap tween layer_ids
     if (l.interactions && l.interactions.length > 0) {
