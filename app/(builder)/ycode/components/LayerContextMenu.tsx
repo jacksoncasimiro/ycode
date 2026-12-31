@@ -27,6 +27,7 @@ import { useAssetsStore } from '@/stores/useAssetsStore';
 import { buildAssetUrlMap, collectLayerAssetIds } from '@/lib/asset-utils';
 import { canHaveChildren, canPasteIntoParent, LINK_NESTING_ERROR, findLayerById, getClassesString, regenerateInteractionIds, canCopyLayer, canDeleteLayer, regenerateIdsWithInteractionRemapping, removeLayerById, findParentAndIndex, insertLayerAfter, updateLayerProps, canConvertToCollection, isExcludedFromCollection, getCollectionVariable, getTextHeadingConversion, resetBindingsOnCollectionSourceChange } from '@/lib/layer-utils';
 import { getStyleIds } from '@/lib/layer-style-resolve';
+import { getWrappableLayers, wrapLayersInBlock } from '@/lib/wrap-layers';
 import { getLayerIcon, getLayerName } from '@/lib/layer-display-utils';
 import { sanitizeSlug } from '@/lib/page-utils';
 import { cloneDeep } from 'lodash';
@@ -398,6 +399,24 @@ function LayerContextMenuInner({
         liveLayerUpdates.broadcastLayerAdd(pageId, null, 'duplicate', duplicatedLayer);
       }
     }
+  };
+
+  const canWrap = useMemo(() => getWrappableLayers(layers, [layerId]).length > 0, [layers, layerId]);
+
+  const handleWrapInBlock = () => {
+    const result = wrapLayersInBlock(layers, [layerId]);
+    if (isLocked || !result) return;
+
+    if (isComponentContext && editingComponentId) {
+      updateComponentAndBroadcast(result.layers);
+    } else {
+      setDraftLayers(pageId, result.layers);
+      if (liveLayerUpdates && result.parent) {
+        liveLayerUpdates.broadcastLayerUpdate(result.parent.id, { children: result.parent.children });
+      }
+    }
+
+    onLayerSelect?.(result.wrapper.id);
   };
 
   const handleDelete = () => {
@@ -878,6 +897,11 @@ function LayerContextMenuInner({
         <ContextMenuItem onClick={handleDuplicate} disabled={!canCopy}>
           Duplicate
           <ContextMenuShortcut>⌘D</ContextMenuShortcut>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={handleWrapInBlock} disabled={isLocked || !canWrap}>
+          Wrap in block
+          <ContextMenuShortcut>⌥⌘G</ContextMenuShortcut>
         </ContextMenuItem>
 
         <ContextMenuItem

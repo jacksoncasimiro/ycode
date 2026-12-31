@@ -93,6 +93,7 @@ import { exitPreviewOnEscape } from '@/lib/preview-shortcuts';
 import { hasTextSelection } from '@/lib/utils';
 import { getStyleIds } from '@/lib/layer-style-resolve';
 import { findLayerById, getClassesString, removeLayerById, canCopyLayer, canDeleteLayer, regenerateIdsWithInteractionRemapping, findParentAndIndex, insertLayerAfter, updateLayerProps, getLayerIndexes, removeRichTextSublayer, canPasteIntoParent, canHaveChildren, LINK_NESTING_ERROR } from '@/lib/layer-utils';
+import { wrapLayersInBlock } from '@/lib/wrap-layers';
 import { cloneDeep } from 'lodash';
 
 // 5. Types
@@ -1952,6 +1953,22 @@ export default function YCodeBuilder({ children }: YCodeBuilderProps = {} as YCo
               if (liveLayerUpdates && duplicatedLayer) {
                 liveLayerUpdates.broadcastLayerAdd(currentPageId, null, 'duplicate', duplicatedLayer);
               }
+            }
+          }
+        }
+
+        // Wrap in block: Option + Cmd + G (supports multi-select)
+        if (e.altKey && e.metaKey && e.code === 'KeyG' && !isContentOnlyRole) {
+          if (!isInputFocused && (currentPageId || editingComponentId) && selectedLayerId) {
+            e.preventDefault();
+            const layerIds = selectedLayerIds.length > 1 ? selectedLayerIds : [selectedLayerId];
+            const result = wrapLayersInBlock(getCurrentLayers(), layerIds);
+            if (result) {
+              updateCurrentLayers(result.layers);
+              if (!editingComponentId && liveLayerUpdates && result.parent) {
+                liveLayerUpdates.broadcastLayerUpdate(result.parent.id, { children: result.parent.children });
+              }
+              setSelectedLayerId(result.wrapper.id);
             }
           }
         }
