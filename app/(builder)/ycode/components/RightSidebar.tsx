@@ -73,6 +73,7 @@ import SettingsPanel from './SettingsPanel';
 import SizingControls from './SizingControls';
 import SpacingControls from './SpacingControls';
 import ToggleGroup from './ToggleGroup';
+import CollectionParentFilterSetting from './CollectionParentFilterSetting';
 import IdSetting from './IdSetting';
 import VisibilitySetting from './VisibilitySetting';
 import TypographyControls from './TypographyControls';
@@ -403,8 +404,10 @@ const RightSidebar = React.memo(function RightSidebar({
     if (!selectedLayer || !selectedLayerId) return false;
     const collectionVar = getCollectionVariable(selectedLayer);
     if (!collectionVar) return false;
+    // In a component, a list filtered by its parent item is nested wherever the component is placed
+    if (editingComponentId && collectionVar.source_field_id) return true;
     return !!indexedFindParentCollectionLayer(layerIndexes, selectedLayerId);
-  }, [selectedLayer, selectedLayerId, layerIndexes]);
+  }, [selectedLayer, selectedLayerId, layerIndexes, editingComponentId]);
 
   // Check if link settings should be hidden:
   // - Buttons inside a form (they act as submit buttons)
@@ -1694,6 +1697,17 @@ const RightSidebar = React.memo(function RightSidebar({
     handleLayerUpdate(parentLayer.id, { children: newChildren });
   };
 
+  // Handle the parent filter of a list inside a component (such lists can't be paginated)
+  const handleParentFilterChange = (collection: CollectionVariable) => {
+    if (!selectedLayerId || !selectedLayer) return;
+    if (getCollectionVariable(selectedLayer)?.pagination?.enabled && !collection.pagination) {
+      removePaginationWrapper(selectedLayerId);
+    }
+    handleLayerUpdate(selectedLayerId, {
+      variables: { ...selectedLayer.variables, collection },
+    });
+  };
+
   // Handle pagination enabled toggle
   const handlePaginationEnabledChange = (checked: boolean) => {
     if (selectedLayerId && selectedLayer) {
@@ -2872,6 +2886,14 @@ const RightSidebar = React.memo(function RightSidebar({
                       )}
                     </div>
                   </div>
+
+                  {/* In a component, the parent item is only known where the component is placed */}
+                  {editingComponentId && !parentCollectionLayer && hasBoundCollectionSource(getCollectionVariable(selectedLayer)) && (
+                    <CollectionParentFilterSetting
+                      collectionVariable={getCollectionVariable(selectedLayer)!}
+                      onChange={handleParentFilterChange}
+                    />
+                  )}
 
                   {/* Sort By - only show if a real collection source is selected */}
                   {hasBoundCollectionSource(getCollectionVariable(selectedLayer)) && (

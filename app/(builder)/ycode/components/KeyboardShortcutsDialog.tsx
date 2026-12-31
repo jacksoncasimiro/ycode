@@ -46,6 +46,7 @@ const shortcutCategories: { left: ShortcutCategory[]; right: ShortcutCategory[] 
         { name: 'Paste', keys: [{ name: '⌘' }, { name: 'V' }] },
         { name: 'Cut', keys: [{ name: '⌘' }, { name: 'X' }] },
         { name: 'Duplicate', keys: [{ name: '⌘' }, { name: 'D' }] },
+        { name: 'Wrap in block', keys: [{ name: '⌥' }, { name: '⌘' }, { name: 'G' }] },
         { name: 'Undo', keys: [{ name: '⌘' }, { name: 'Z' }] },
         { name: 'Redo', keys: [{ name: '⇧' }, { name: '⌘' }, { name: 'Z' }] },
         { name: 'Copy style', keys: [{ name: '⌥' }, { name: '⌘' }, { name: 'C' }] },
@@ -153,7 +154,7 @@ function ShortcutCategory({ category }: { category: ShortcutCategory }) {
 }
 
 const STRUCTURAL_SHORTCUTS = new Set([
-  'Copy', 'Paste', 'Cut', 'Duplicate', 'Copy style', 'Paste style',
+  'Copy', 'Paste', 'Cut', 'Duplicate', 'Wrap in block', 'Copy style', 'Paste style',
   'Rename', 'Delete', 'Create component', 'Detach instance',
   'Show/Hide element', 'Open add elements',
 ]);

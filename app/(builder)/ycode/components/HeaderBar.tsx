@@ -30,10 +30,12 @@ import { buildSlugPath, buildDynamicPageUrl, buildLocalizedSlugPath, buildLocali
 import type { Page } from '@/types';
 import type { User } from '@supabase/supabase-js';
 import ActiveUsersInHeader from './ActiveUsersInHeader';
+import ComponentsDialog from './ComponentsDialog';
 import InviteUserButton from './InviteUserButton';
 import { LocaleSelector } from './LocaleSelector';
 import PublishPopover from './PublishPopover';
 import SaveStatusButton from './SaveStatusButton';
+import VariablesDialog from './VariablesDialog';
 import { Label } from '@/components/ui/label';
 import Icon from '@/components/ui/icon';
 import { Separator } from '@/components/ui/separator';
@@ -83,7 +85,7 @@ export default function HeaderBar({
   const router = useRouter();
   const pathname = usePathname();
   const pageDropdownRef = useRef<HTMLDivElement>(null);
-  const { isEditor, canManageSettings, canManageMembers } = useRole();
+  const { isEditor, canEditStructure, canManageSettings, canManageMembers } = useRole();
   const editorSidebarTab = useEditorStore((s) => s.activeSidebarTab);
   const currentPageCollectionItemId = useEditorStore((s) => s.currentPageCollectionItemId);
   const storeCurrentPageId = useEditorStore((s) => s.currentPageId);
@@ -162,6 +164,8 @@ export default function HeaderBar({
   const [baseUrl, setBaseUrl] = useState<string>('');
   const [hasUpdate, setHasUpdate] = useState(false);
   const [showTransferDialog, setShowTransferDialog] = useState(false);
+  const [showComponentsDialog, setShowComponentsDialog] = useState(false);
+  const [showVariablesDialog, setShowVariablesDialog] = useState(false);
 
   // Get current host after mount
   useEffect(() => {
@@ -468,6 +472,17 @@ export default function HeaderBar({
               File manager
             </DropdownMenuItem>
 
+            {canEditStructure && (
+              <>
+                <DropdownMenuItem onClick={() => setShowComponentsDialog(true)}>
+                  Components
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowVariablesDialog(true)}>
+                  Variables
+                </DropdownMenuItem>
+              </>
+            )}
+
             {canManageSettings && (
               <>
                 <DropdownMenuItem
@@ -706,6 +721,8 @@ export default function HeaderBar({
       open={showTransferDialog}
       onOpenChange={setShowTransferDialog}
     />
+    <ComponentsDialog open={showComponentsDialog} onOpenChange={setShowComponentsDialog} />
+    <VariablesDialog open={showVariablesDialog} onOpenChange={setShowVariablesDialog} />
     </>
   );
 }
