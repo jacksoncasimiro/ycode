@@ -35,6 +35,7 @@ import InviteUserButton from './InviteUserButton';
 import { LocaleSelector } from './LocaleSelector';
 import PublishPopover from './PublishPopover';
 import SaveStatusButton from './SaveStatusButton';
+import VariablesDialog from './VariablesDialog';
 import { Label } from '@/components/ui/label';
 import Icon from '@/components/ui/icon';
 import { Separator } from '@/components/ui/separator';
@@ -164,6 +165,7 @@ export default function HeaderBar({
   const [hasUpdate, setHasUpdate] = useState(false);
   const [showTransferDialog, setShowTransferDialog] = useState(false);
   const [showComponentsDialog, setShowComponentsDialog] = useState(false);
+  const [showVariablesDialog, setShowVariablesDialog] = useState(false);
 
   // Get current host after mount
   useEffect(() => {
@@ -471,9 +473,14 @@ export default function HeaderBar({
             </DropdownMenuItem>
 
             {canEditStructure && (
-              <DropdownMenuItem onClick={() => setShowComponentsDialog(true)}>
-                Components
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem onClick={() => setShowComponentsDialog(true)}>
+                  Components
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowVariablesDialog(true)}>
+                  Variables
+                </DropdownMenuItem>
+              </>
             )}
 
             {canManageSettings && (
@@ -715,6 +722,7 @@ export default function HeaderBar({
       onOpenChange={setShowTransferDialog}
     />
     <ComponentsDialog open={showComponentsDialog} onOpenChange={setShowComponentsDialog} />
+    <VariablesDialog open={showVariablesDialog} onOpenChange={setShowVariablesDialog} />
     </>
   );
 }
