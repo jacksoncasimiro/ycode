@@ -1537,6 +1537,10 @@ const LayerItemImpl: React.FC<{
           values: virtualValues,
         };
       });
+    } else if (isEditMode && sourceFieldId && !collectionLayerItemId && !pageCollectionItemId) {
+      // No parent item to filter by, e.g. while editing a component on its own:
+      // show the whole collection, as the published page does
+      items = allCollectionItems;
     } else if (sourceFieldType === 'inverse_reference' && sourceFieldId) {
       // Inverse reference: filter items whose reference field value matches the parent item ID
       const parentId = collectionLayerItemId || pageCollectionItemId;
@@ -1607,9 +1611,8 @@ const LayerItemImpl: React.FC<{
     // `limit`/`offset`. We slice unconditionally for paginated layers, and
     // when static filters are present for non-paginated ones (the API
     // returns the configured limit when there are no static filters, so no
-    // re-slicing is needed there). Multi-asset items are always built
-    // client-side (never fetched with limit/offset), so they must be sliced
-    // here too.
+    // re-slicing is needed there). Layers with a source field are never
+    // fetched with limit/offset, so they must be sliced here too.
     const pagination = collectionVariable?.pagination;
     const isPaginated = !!pagination?.enabled && (pagination.mode === 'pages' || pagination.mode === 'load_more');
 
@@ -1620,7 +1623,7 @@ const LayerItemImpl: React.FC<{
       // (non-filtered) case so these leading records are present to skip.
       const offset = collectionVariable?.offset && collectionVariable.offset > 0 ? collectionVariable.offset : 0;
       items = items.slice(offset, offset + itemsPerPage);
-    } else if (hasStaticFilters || sourceFieldType === 'multi_asset') {
+    } else if (hasStaticFilters || sourceFieldId) {
       const offset = collectionVariable?.offset ?? 0;
       const limit = collectionVariable?.limit;
       if (offset || limit) {
