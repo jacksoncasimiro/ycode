@@ -13,7 +13,7 @@ import { getComponentVariantLayers } from '@/lib/component-variant-utils';
 import { resolveFieldFromSources } from '@/lib/cms-variables-utils';
 import { compareDateFilter, isDateFieldType, isDatePreset, parseItemIdList, resolveDateFilterValue } from '@/lib/collection-field-utils';
 import { parseMultiReferenceValue, normalizeBooleanValue } from '@/lib/collection-utils';
-import { layerHasLink, hasLinkInTree, hasRichTextLinks } from '@/lib/link-utils';
+import { layerHasLink, hasLinkInTree, hasRichTextLinks, isCollectionLinkEmpty } from '@/lib/link-utils';
 import { HTML_TO_REACT_ATTRS } from '@/lib/parse-head-html';
 
 // Alias for backwards compatibility within this file
@@ -2253,10 +2253,13 @@ export function evaluateCondition(
       }
     }
 
-    // Rich-text editors store a cleared field as an empty doc, not ''
+    // Rich-text editors store a cleared field as an empty doc, not '',
+    // and a link field whose URL was cleared keeps its link type
     const isPresent = fieldType === 'rich_text'
       ? !isRichTextEmpty(rawValue)
-      : rawValue !== undefined && rawValue !== null && rawValue !== '';
+      : fieldType === 'link'
+        ? !isCollectionLinkEmpty(rawValue)
+        : rawValue !== undefined && rawValue !== null && rawValue !== '';
 
     switch (effectiveOperator) {
       // Text operators

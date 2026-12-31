@@ -24,6 +24,7 @@ import { isValidLinkSettings } from '@/lib/link-utils';
 import { DEFAULT_ASSETS, ASSET_CATEGORIES, isAssetOfType } from '@/lib/asset-utils';
 import { parseMultiAssetFieldValue, buildAssetVirtualValues } from '@/lib/multi-asset-utils';
 import { parseMultiReferenceValue, resolveReferenceFieldsSync } from '@/lib/collection-utils';
+import { withoutItemFieldRules } from '@/lib/component-field-visibility';
 import { MULTI_ASSET_COLLECTION_ID, buildGlobalsMetaMap, buildGlobalsValueMap, mergeGlobalsIntoFieldData } from '@/lib/collection-field-utils';
 import { generateImageSrcset, getLayerImageSizes, getOptimizedImageUrl, getSvgAspectRatioStyle, parseImageDimension } from '@/lib/asset-utils';
 import { useEditorStore } from '@/stores/useEditorStore';
@@ -2045,8 +2046,13 @@ const LayerItemImpl: React.FC<{
   // those blocks — e.g. empty states — to keep them selectable and styleable.
   const conditionalVisibility = layer.variables?.conditionalVisibility;
   if (isEditMode && conditionalVisibility && conditionalVisibility.groups?.length > 0) {
+    // A component being edited has no CMS item to check field rules against
+    const needsItem = !collectionLayerItemId && !!useEditorStore.getState().editingComponentId;
+    const visibilityGroups = needsItem
+      ? withoutItemFieldRules(conditionalVisibility.groups, globalsData)
+      : conditionalVisibility.groups;
     const canvasVisibility = {
-      groups: conditionalVisibility.groups.map(group => ({
+      groups: visibilityGroups.map(group => ({
         ...group,
         conditions: group.conditions?.filter(c => c.source !== 'page_collection') ?? [],
       })),

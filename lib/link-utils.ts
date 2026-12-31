@@ -376,6 +376,15 @@ export function parseCollectionLinkValue(value: string | CollectionLinkValue | u
   return null;
 }
 
+/** True when a link field has nothing to link to, including a link type picked without a target. */
+export function isCollectionLinkEmpty(value: unknown): boolean {
+  const link = parseCollectionLinkValue(value);
+  if (!link) return !value;
+  if (link.type === 'url') return !link.url?.trim();
+  if (link.type === 'page') return !link.page?.id;
+  return !link.asset?.id;
+}
+
 /**
  * Options for resolving a raw field value to a link href
  */

@@ -51,6 +51,7 @@ import {
   DATE_PRESET_OPTIONS,
   SELF_OPERATORS,
 } from '@/lib/collection-field-utils';
+import { addComponentFieldGroups } from '@/lib/component-field-visibility';
 import { findAllCollectionLayers, findAllParentCollectionLayers, getCollectionVariable, CollectionLayerInfo } from '@/lib/layer-utils';
 import { usePagesStore } from '@/stores/usePagesStore';
 import { useEditorStore } from '@/stores/useEditorStore';
@@ -216,17 +217,16 @@ function ReferenceItemsSelector({
 export default function ConditionalVisibilitySettings({
   layer,
   onLayerUpdate,
-  fieldGroups,
+  fieldGroups: layerFieldGroups,
 }: ConditionalVisibilitySettingsProps) {
-  // Derive flat list of fields from fieldGroups
-  const allFieldsFromGroups = useMemo(() => flattenFieldGroups(fieldGroups), [fieldGroups]);
-
   // Get current page layers for page collections
   const draftsByPageId = usePagesStore((state) => state.draftsByPageId);
   const currentPageId = useEditorStore((state) => state.currentPageId);
   const editingComponentId = useEditorStore((state) => state.editingComponentId);
   const editingComponentVariantId = useEditorStore((state) => state.editingComponentVariantId);
   const componentDrafts = useComponentsStore((state) => state.componentDrafts);
+  const collections = useCollectionsStore((state) => state.collections);
+  const fieldsByCollectionId = useCollectionsStore((state) => state.fields);
 
   // Resolve the layer tree currently being edited (page or component variant).
   const currentLayers = useMemo((): Layer[] => {
@@ -241,6 +241,17 @@ export default function ConditionalVisibilitySettings({
     const draft = draftsByPageId[currentPageId];
     return draft ? draft.layers : [];
   }, [currentPageId, editingComponentId, editingComponentVariantId, componentDrafts, draftsByPageId]);
+
+  // Components can be placed in any collection, so offer the fields of all of them
+  const fieldGroups = useMemo(
+    () => editingComponentId
+      ? addComponentFieldGroups(layerFieldGroups, layer, currentLayers, collections, fieldsByCollectionId)
+      : layerFieldGroups,
+    [editingComponentId, layerFieldGroups, layer, currentLayers, collections, fieldsByCollectionId]
+  );
+
+  // Derive flat list of fields from fieldGroups
+  const allFieldsFromGroups = useMemo(() => flattenFieldGroups(fieldGroups), [fieldGroups]);
 
   // Get all collection layers on the page
   const pageCollectionLayers = useMemo((): CollectionLayerInfo[] => {
