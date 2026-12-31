@@ -10,8 +10,8 @@
 import { getLayerName } from '@/lib/layer-display-utils';
 import { chipClasses, getStyleIds, hasChipOverride } from '@/lib/layer-style-resolve';
 import { getBreakpointInheritanceChain, getInheritedValue, getPropertyClassAt } from '@/lib/tailwind-class-mapper';
-import { getTextStyle, getTextStyleLabel } from '@/lib/text-format-utils';
-import type { Breakpoint, Layer, LayerStyle, UIState } from '@/types';
+import { DEFAULT_TEXT_STYLES, getTextStyle, getTextStyleLabel } from '@/lib/text-format-utils';
+import type { BackgroundsDesign, Breakpoint, Layer, LayerStyle, UIState } from '@/types';
 
 export type DesignSourceKind = 'parent' | 'element' | 'elementStyle' | 'layerStyle' | 'textStyle';
 
@@ -49,7 +49,7 @@ export interface DesignSource {
   styleId?: string;
   /** Parent layer the source belongs to */
   layerId?: string;
-  /** Shared classes of a layer style this element customized; they rank below the customization */
+  /** Shared classes of a layer style or text style this element customized; they rank below the customization */
   sharedClasses?: string[];
 }
 
@@ -59,6 +59,8 @@ export interface DesignPanelSource {
   sources: DesignSource[];
   /** Parent elements, nearest first, for inherited properties */
   parents: DesignSource[];
+  /** The layer's background design, which holds the image and gradient values that classes only name */
+  backgrounds?: BackgroundsDesign;
 }
 
 /** One class in a property's override chain */
@@ -134,14 +136,16 @@ export function getDesignPanelSource(
 
   if (textStyleKey) {
     const textStyle = getTextStyle(layer.textStyles, textStyleKey);
+    const sharedStyle = (textStyle?.styleId && stylesById.get(textStyle.styleId)) || DEFAULT_TEXT_STYLES[textStyleKey];
     sources.push({
       label: getTextStyleLabel(textStyleKey, textStyle),
       kind: 'textStyle',
       classes: splitClasses(textStyle?.classes),
+      sharedClasses: sharedStyle && splitClasses(sharedStyle.classes),
     });
   }
 
-  return { sources, parents };
+  return { sources, parents, backgrounds: layer.design?.backgrounds };
 }
 
 /** Readable name of a design property, e.g. 'minWidth' -> 'Min width' */

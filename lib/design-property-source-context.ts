@@ -11,6 +11,8 @@ export interface DesignPanelSourceContextValue extends DesignPanelSource {
   onSelectStyle?: (styleId: string) => void;
   /** Select another layer, e.g. the parent a value is inherited from */
   onSelectLayer?: (layerId: string) => void;
+  /** Remove the values set on this element at the active breakpoint and state */
+  onReset?: (properties: readonly string[]) => void;
 }
 
 const DesignPropertySourceContext = createContext<DesignPanelSourceContextValue | null>(null);

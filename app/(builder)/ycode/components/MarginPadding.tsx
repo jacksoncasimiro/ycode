@@ -3,7 +3,10 @@
 import React, { useCallback, useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Input } from '@/components/ui/input';
+import { DESIGN_ORIGIN_CLASSES, useDesignPropertyStatus } from '@/hooks/use-design-property-status';
+import { useDesignPanelSource } from '@/lib/design-property-source-context';
 import { cn } from '@/lib/utils';
+import DesignPropertyLabel from './DesignPropertyLabel';
 
 interface SpacingValues {
   marginTop: string;
@@ -188,27 +191,42 @@ function BoxEdge({
 }
 
 function SpacingInput({
+  property,
   value,
   onChange,
 }: {
+  property: keyof SpacingValues;
   value: string;
   onChange: (value: string) => void;
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const onReset = useDesignPanelSource()?.onReset;
+  const { origin, isOverride, propertiesSetHere } = useDesignPropertyStatus([property]);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     onChange(e.target.value);
   }, [onChange]);
 
   return (
-    <Input
-      ref={inputRef}
-      value={value}
-      onChange={handleChange}
-      placeholder="0"
-      className="text-center bg-transparent border-transparent px-0"
-    />
+    <div className="relative" data-origin={origin}>
+      <Input
+        ref={inputRef}
+        value={value}
+        onChange={handleChange}
+        onPointerDown={(event) => {
+          if (event.altKey && propertiesSetHere.length > 0) onReset?.(propertiesSetHere);
+        }}
+        placeholder="0"
+        className={cn('text-center bg-transparent border-transparent px-0', DESIGN_ORIGIN_CLASSES[origin])}
+      />
+      {isOverride && (
+        <span
+          data-override
+          className={cn('pointer-events-none absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current', DESIGN_ORIGIN_CLASSES[origin])}
+        />
+      )}
+    </div>
   );
 }
 
@@ -390,9 +408,9 @@ export default function MarginPadding({ values, onChange }: MarginPaddingProps) 
           onHoverLeave={hoverOut} onDragStart={dragStart('margin', 'left')}
           onDragEnd={dragEnd}
         />
-        <span className="absolute bottom-0 right-0 m-2 text-[9px] text-muted-foreground/60 leading-3 select-none">
+        <DesignPropertyLabel properties={Object.values(MARGIN_MAP)} className="absolute bottom-0 right-0 z-10 m-2 text-[9px] font-normal text-muted-foreground/60 leading-3">
           Margin
-        </span>
+        </DesignPropertyLabel>
       </div>
 
       {/* Padding box (inner, solid) */}
@@ -421,37 +439,61 @@ export default function MarginPadding({ values, onChange }: MarginPaddingProps) 
           onHoverEnter={hoverIn('padding', 'left')} onHoverLeave={hoverOut}
           onDragStart={dragStart('padding', 'left')} onDragEnd={dragEnd}
         />
-        <span className="absolute bottom-0 right-0 m-2 text-[9px] text-muted-foreground/60 leading-3 select-none">
+        <DesignPropertyLabel properties={Object.values(PADDING_MAP)} className="absolute bottom-0 right-0 z-10 m-2 text-[9px] font-normal text-muted-foreground/60 leading-3">
           Padding
-        </span>
+        </DesignPropertyLabel>
       </div>
 
       {/* Margin inputs */}
       <div className="col-start-3 row-start-1 justify-self-center self-center my-1.5 z-20">
-        <SpacingInput value={values.marginTop} onChange={handleMT} />
+        <SpacingInput
+          property="marginTop" value={values.marginTop}
+          onChange={handleMT}
+        />
       </div>
       <div className="col-start-5 row-start-3 justify-self-center self-center mx-1 z-20">
-        <SpacingInput value={values.marginRight} onChange={handleMR} />
+        <SpacingInput
+          property="marginRight" value={values.marginRight}
+          onChange={handleMR}
+        />
       </div>
       <div className="col-start-3 row-start-5 justify-self-center self-center my-1.5 z-20">
-        <SpacingInput value={values.marginBottom} onChange={handleMB} />
+        <SpacingInput
+          property="marginBottom" value={values.marginBottom}
+          onChange={handleMB}
+        />
       </div>
       <div className="col-start-1 row-start-3 justify-self-center self-center mx-1 z-20">
-        <SpacingInput value={values.marginLeft} onChange={handleML} />
+        <SpacingInput
+          property="marginLeft" value={values.marginLeft}
+          onChange={handleML}
+        />
       </div>
 
       {/* Padding inputs */}
       <div className="col-start-3 row-start-2 justify-self-center self-center mt-1.5 z-20">
-        <SpacingInput value={values.paddingTop} onChange={handlePT} />
+        <SpacingInput
+          property="paddingTop" value={values.paddingTop}
+          onChange={handlePT}
+        />
       </div>
       <div className="col-start-4 row-start-3 justify-self-center self-center mr-1.5 z-20">
-        <SpacingInput value={values.paddingRight} onChange={handlePR} />
+        <SpacingInput
+          property="paddingRight" value={values.paddingRight}
+          onChange={handlePR}
+        />
       </div>
       <div className="col-start-3 row-start-4 justify-self-center self-center mb-1.5 z-20">
-        <SpacingInput value={values.paddingBottom} onChange={handlePB} />
+        <SpacingInput
+          property="paddingBottom" value={values.paddingBottom}
+          onChange={handlePB}
+        />
       </div>
       <div className="col-start-2 row-start-3 justify-self-center self-center ml-1.5 z-20">
-        <SpacingInput value={values.paddingLeft} onChange={handlePL} />
+        <SpacingInput
+          property="paddingLeft" value={values.paddingLeft}
+          onChange={handlePL}
+        />
       </div>
 
       {/* Center content block */}

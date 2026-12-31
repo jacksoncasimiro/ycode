@@ -102,6 +102,7 @@ import { resolveLayerClasses, chipClasses } from '@/lib/layer-style-resolve';
 import { buildDesign } from '@/lib/import/design';
 import { getDesignPanelSource } from '@/lib/design-property-source';
 import { DesignPropertySourceProvider } from '@/lib/design-property-source-context';
+import { getDesignResetUpdate } from '@/lib/design-property-status';
 import { cn } from '@/lib/utils';
 import { isFieldVariable, getCollectionVariable, findParentCollectionLayer, findAllParentCollectionLayers, isTextEditable, isTextContentLayer, isRichTextLayer, isHeadingLayer, findLayerWithParent, resetBindingsOnCollectionSourceChange, isInputInsideFilter, resolveFilterInputId, getLayerIndexes, indexedFindLayerById, indexedFindLayerWithParent, indexedFindParentCollectionLayer, indexedGetAncestors } from '@/lib/layer-utils';
 import { sanitizePaginationParamName, stripLayerPrefix } from '@/lib/pagination-url-utils';
@@ -921,8 +922,14 @@ const RightSidebar = React.memo(function RightSidebar({
       stylesById,
       ancestors: indexedGetAncestors(layerIndexes, selectedLayer.id),
     });
-    return { ...source, onSelectStyle: handleSelectSourceStyle, onSelectLayer: setSelectedLayerId };
-  }, [selectedLayer, activeTextStyleKey, showTextStyleControls, stylesById, layerIndexes, handleSelectSourceStyle, setSelectedLayerId]);
+    const onReset = (properties: readonly string[]) => {
+      const { activeBreakpoint: breakpoint, activeUIState: uiState } = useEditorStore.getState();
+      const textStyleKey = showTextStyleControls ? activeTextStyleKey : null;
+      const update = getDesignResetUpdate(selectedLayer, properties, source, { breakpoint, uiState, stylesById, textStyleKey });
+      if (update) handleLayerUpdate(selectedLayer.id, update);
+    };
+    return { ...source, onSelectStyle: handleSelectSourceStyle, onSelectLayer: setSelectedLayerId, onReset };
+  }, [selectedLayer, activeTextStyleKey, showTextStyleControls, stylesById, layerIndexes, handleSelectSourceStyle, setSelectedLayerId, handleLayerUpdate]);
 
   // Update local state when selected layer changes (for settings fields)
   const [prevSelectedLayerId, setPrevSelectedLayerId] = useState<string | null>(null);
