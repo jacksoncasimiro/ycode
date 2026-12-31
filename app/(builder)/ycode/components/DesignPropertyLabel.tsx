@@ -2,6 +2,7 @@
 
 import React, { Fragment, useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -15,10 +16,11 @@ import {
   DESIGN_SOURCE_KIND_LABELS,
   getDesignPropertyLabel,
   groupDesignSourceSteps,
-  resolveDesignPropertyChain,
   type DesignSourceStep,
 } from '@/lib/design-property-source';
 import { useDesignPanelSource, type DesignPanelSourceContextValue } from '@/lib/design-property-source-context';
+import { resolveSettingChain } from '@/lib/design-property-status';
+import { DESIGN_ORIGIN_CLASSES, useDesignPropertyStatus } from '@/hooks/use-design-property-status';
 import { cn } from '@/lib/utils';
 import type { ColorVariable } from '@/types';
 
@@ -34,23 +36,67 @@ const VALUE_BLOCK_CLASS = 'flex flex-col gap-1.5 rounded-md border bg-secondary/
 const SOURCE_BADGE_CLASS = 'rounded-sm border-transparent bg-secondary px-1 py-0 text-[10px] font-normal text-secondary-foreground';
 
 /**
- * Setting label that shows, on hover, the classes behind the setting's value
+ * Setting label colored by where the value comes from: set here (with a dot
+ * when it overrides another value) or elsewhere. Clicking a value set here
+ * offers to reset it; Option/Alt-click resets right away. It shows, on hover, the classes behind the setting's value
  * and the chain of styles, breakpoints and states they come from.
  */
 export default function DesignPropertyLabel({ properties, className, children, ...props }: DesignPropertyLabelProps) {
   const context = useDesignPanelSource();
+  const { origin, isOverride, propertiesSetHere } = useDesignPropertyStatus(properties);
 
   if (!context) {
     return <Label className={className} {...props}>{children}</Label>;
   }
 
+  const { onReset } = context;
+  const canReset = origin === 'here' && !!onReset;
+  const label = (
+    <Label
+      data-origin={origin}
+      className={cn(
+        'cursor-default transition-colors hover:text-foreground',
+        className,
+        DESIGN_ORIGIN_CLASSES[origin],
+        canReset && 'cursor-pointer',
+      )}
+      {...props}
+    >
+      {isOverride ? (
+        <span>
+          {children}
+          <span data-override className="ml-1 inline-block size-1 rounded-full bg-current align-middle" />
+        </span>
+      ) : children}
+    </Label>
+  );
+
   return (
     <Tooltip delayDuration={400}>
-      <TooltipTrigger asChild>
-        <Label className={cn('cursor-default transition-colors hover:text-foreground', className)} {...props}>
-          {children}
-        </Label>
-      </TooltipTrigger>
+      {canReset ? (
+        <DropdownMenu modal={false}>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger
+              asChild
+              onPointerDown={(event) => {
+                if (!event.altKey) return;
+                event.preventDefault(); // Keeps the menu closed
+                onReset(propertiesSetHere);
+              }}
+            >
+              {label}
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <DropdownMenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
+            <DropdownMenuItem onSelect={() => onReset(propertiesSetHere)}>
+              Reset
+              <DropdownMenuShortcut>⌥ click</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <TooltipTrigger asChild>{label}</TooltipTrigger>
+      )}
       <TooltipContent
         side="left"
         sideOffset={2}
@@ -91,7 +137,7 @@ function DesignPropertySourceDetails({ title, properties, context }: DesignPrope
   const chains = properties
     .map((property) => ({
       property,
-      steps: resolveDesignPropertyChain(property, context, breakpoint, uiState),
+      steps: resolveSettingChain(property, context, breakpoint, uiState),
     }))
     .filter((chain) => chain.steps.length > 0);
 
