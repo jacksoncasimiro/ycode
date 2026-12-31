@@ -20,12 +20,20 @@ const fields = {
 
 test('finds links held by the parent and by the list items', () => {
   assert.deepEqual(getCollectionParentLinks('hosts', fields, collections), [
-    { fieldId: 'hosted', type: 'multi_reference', label: 'Media: hosted' },
-    { fieldId: 'city', type: 'inverse_reference', label: 'Cities (via city)' },
+    { fieldId: 'hosted', type: 'multi_reference', label: 'Media → Hosts' },
+    { fieldId: 'city', type: 'inverse_reference', label: 'Hosts → Cities' },
   ]);
   assert.deepEqual(getCollectionParentLinks('media', fields, collections), [
-    { fieldId: 'hosted', type: 'inverse_reference', label: 'Hosts (via hosted)' },
+    { fieldId: 'hosted', type: 'inverse_reference', label: 'Media → Hosts' },
   ]);
+});
+
+test('adds the field name only when two links would read the same', () => {
+  const media = [...fields.media, field('guests', 'media', 'multi_reference', 'hosts')];
+  assert.deepEqual(
+    getCollectionParentLinks('hosts', { ...fields, media }, collections).map((l) => l.label),
+    ['Media → Hosts (hosted)', 'Media → Hosts (guests)', 'Hosts → Cities']
+  );
 });
 
 test('ignores references to collections that no longer exist', () => {

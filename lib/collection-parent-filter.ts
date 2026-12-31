@@ -14,7 +14,7 @@ import type { Collection, CollectionField, CollectionVariable } from '@/types';
 export interface CollectionParentLink {
   fieldId: string;
   type: 'reference' | 'multi_reference' | 'inverse_reference';
-  /** e.g. "Media: Hosts", or "Media (via Show)" when the list's own items hold the reference */
+  /** "Media → Hosts": the collection holding the reference field comes first */
   label: string;
 }
 
@@ -24,22 +24,36 @@ export function getCollectionParentLinks(
   fieldsByCollectionId: Record<string, CollectionField[]>,
   collections: Collection[]
 ): CollectionParentLink[] {
+  const listName = collections.find((c) => c.id === collectionId)?.name ?? '';
+
   const fromParent = getInverseReferenceFields(collectionId, fieldsByCollectionId, collections)
-    .map(({ field, collection }): CollectionParentLink => ({
+    .map(({ field, collection }) => ({
       fieldId: field.id,
       type: field.type as 'reference' | 'multi_reference',
-      label: `${collection.name}: ${field.name}`,
+      fieldName: field.name,
+      label: `${collection.name} → ${listName}`,
     }));
 
-  const fromList = (fieldsByCollectionId[collectionId] ?? []).flatMap((field): CollectionParentLink[] => {
+  const fromList = (fieldsByCollectionId[collectionId] ?? []).flatMap((field) => {
     if (field.type !== 'reference' && field.type !== 'multi_reference') return [];
     const parent = collections.find((c) => c.id === field.reference_collection_id);
     return parent
-      ? [{ fieldId: field.id, type: 'inverse_reference', label: `${parent.name} (via ${field.name})` }]
+      ? [{
+        fieldId: field.id,
+        type: 'inverse_reference' as const,
+        fieldName: field.name,
+        label: `${listName} → ${parent.name}`,
+      }]
       : [];
   });
 
-  return [...fromParent, ...fromList];
+  const links = [...fromParent, ...fromList];
+
+  // Several fields can connect the same two collections: tell those apart by field name
+  return links.map(({ fieldName, label, ...link }) => ({
+    ...link,
+    label: links.filter((other) => other.label === label).length > 1 ? `${label} (${fieldName})` : label,
+  }));
 }
 
 /** Turn the parent filter on with a link, or off with null. Sort, limit and filters are kept. */

@@ -65,9 +65,10 @@ export default function CollectionParentFilterSetting({
       </div>
 
       {activeFieldId && (
-        <div className="grid grid-cols-3">
-          <Label variant="muted">Linked by</Label>
-          <div className="col-span-2 *:w-full">
+        // Full width, because two collection names rarely fit beside the label
+        <div className="flex flex-col gap-2">
+          <Label variant="muted">Filtered by</Label>
+          <div className="*:w-full">
             <Select value={activeFieldId} onValueChange={setLink}>
               <SelectTrigger>
                 <SelectValue placeholder="Select..." />
