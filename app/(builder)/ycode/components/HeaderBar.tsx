@@ -32,6 +32,7 @@ import type { User } from '@supabase/supabase-js';
 import ActiveUsersInHeader from './ActiveUsersInHeader';
 import ComponentsDialog from './ComponentsDialog';
 import InviteUserButton from './InviteUserButton';
+import LayerStylesDialog from './LayerStylesDialog';
 import { LocaleSelector } from './LocaleSelector';
 import PublishPopover from './PublishPopover';
 import SaveStatusButton from './SaveStatusButton';
@@ -165,6 +166,7 @@ export default function HeaderBar({
   const [hasUpdate, setHasUpdate] = useState(false);
   const [showTransferDialog, setShowTransferDialog] = useState(false);
   const [showComponentsDialog, setShowComponentsDialog] = useState(false);
+  const [showLayerStylesDialog, setShowLayerStylesDialog] = useState(false);
   const [showVariablesDialog, setShowVariablesDialog] = useState(false);
 
   // Get current host after mount
@@ -477,6 +479,9 @@ export default function HeaderBar({
                 <DropdownMenuItem onClick={() => setShowComponentsDialog(true)}>
                   Components
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowLayerStylesDialog(true)}>
+                  Layer styles
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowVariablesDialog(true)}>
                   Variables
                 </DropdownMenuItem>
@@ -722,6 +727,7 @@ export default function HeaderBar({
       onOpenChange={setShowTransferDialog}
     />
     <ComponentsDialog open={showComponentsDialog} onOpenChange={setShowComponentsDialog} />
+    <LayerStylesDialog open={showLayerStylesDialog} onOpenChange={setShowLayerStylesDialog} />
     <VariablesDialog open={showVariablesDialog} onOpenChange={setShowVariablesDialog} />
     </>
   );

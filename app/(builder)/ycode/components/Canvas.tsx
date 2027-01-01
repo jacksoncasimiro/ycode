@@ -906,6 +906,11 @@ const Canvas = React.memo(function Canvas({
           cancelable: true,
         });
         window.dispatchEvent(syntheticEvent);
+
+        // Cmd + Left/Right moves the layer; keep the browser from going back or forward
+        if (syntheticEvent.defaultPrevented && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+        }
       }
     };
 

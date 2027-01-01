@@ -1113,7 +1113,6 @@ export function propertyToClass(
         }
         return `backdrop-blur-[${value}]`;
       case 'mixBlendMode':
-        if (value === 'normal') return '';
         return `mix-blend-${value}`;
       case 'cursor':
         return `cursor-${value}`;

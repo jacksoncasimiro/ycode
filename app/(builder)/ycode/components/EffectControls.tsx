@@ -33,6 +33,28 @@ interface EffectControlsProps {
   activeTextStyleKey?: string | null;
 }
 
+const BLEND_MODES = [
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'darken',
+  'lighten',
+  'color-dodge',
+  'color-burn',
+  'hard-light',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+];
+
+/** "color-dodge" becomes "Color dodge" */
+const getBlendModeLabel = (mode: string) => (mode.charAt(0).toUpperCase() + mode.slice(1)).replace('-', ' ');
+
 const EffectControls = memo(function EffectControls({ layer, onLayerUpdate, activeTextStyleKey }: EffectControlsProps) {
   const activeBreakpoint = useEditorStore((s) => s.activeBreakpoint);
   const activeUIState = useEditorStore((s) => s.activeUIState);
@@ -50,6 +72,7 @@ const EffectControls = memo(function EffectControls({ layer, onLayerUpdate, acti
   const boxShadow = getDesignProperty('effects', 'boxShadow') || '';
   const blur = getDesignProperty('effects', 'blur') || '';
   const backdropBlur = getDesignProperty('effects', 'backdropBlur') || '';
+  const blendMode = getDesignProperty('effects', 'mixBlendMode') || 'normal';
 
   // Shadow interface
   interface Shadow {
@@ -500,6 +523,24 @@ const EffectControls = memo(function EffectControls({ layer, onLayerUpdate, acti
                     step={1}
                   />
               </div>
+          </div>
+
+          <div className="grid grid-cols-3">
+            <DesignPropertyLabel properties={['mixBlendMode']} variant="muted">Blend mode</DesignPropertyLabel>
+            <div className="col-span-2 *:w-full">
+              <Select value={blendMode} onValueChange={(value) => updateDesignProperty('effects', 'mixBlendMode', value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {BLEND_MODES.map((mode) => (
+                      <SelectItem key={mode} value={mode}>{getBlendModeLabel(mode)}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {(!showTextStyleControls || activeTextStyleKey === 'richTextImage') && (

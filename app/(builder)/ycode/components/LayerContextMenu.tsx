@@ -28,6 +28,7 @@ import { buildAssetUrlMap, collectLayerAssetIds } from '@/lib/asset-utils';
 import { canHaveChildren, canPasteIntoParent, LINK_NESTING_ERROR, findLayerById, getClassesString, regenerateInteractionIds, canCopyLayer, canDeleteLayer, regenerateIdsWithInteractionRemapping, removeLayerById, findParentAndIndex, insertLayerAfter, updateLayerProps, canConvertToCollection, isExcludedFromCollection, getCollectionVariable, getTextHeadingConversion, resetBindingsOnCollectionSourceChange } from '@/lib/layer-utils';
 import { getStyleIds } from '@/lib/layer-style-resolve';
 import { canConvertSection, getSectionConversion } from '@/lib/section-conversion';
+import { canMoveLayerTo, requestLayerMove } from '@/lib/move-layer';
 import { getWrappableLayers, wrapLayersInBlock } from '@/lib/wrap-layers';
 import { getLayerIcon, getLayerName } from '@/lib/layer-display-utils';
 import { sanitizeSlug } from '@/lib/page-utils';
@@ -403,6 +404,9 @@ function LayerContextMenuInner({
   };
 
   const canWrap = useMemo(() => getWrappableLayers(layers, [layerId]).length > 0, [layers, layerId]);
+
+  const canMoveOut = useMemo(() => canMoveLayerTo(layers, layerId, 'out'), [layers, layerId]);
+  const canMoveIn = useMemo(() => canMoveLayerTo(layers, layerId, 'in'), [layers, layerId]);
 
   const handleWrapInBlock = () => {
     const result = wrapLayersInBlock(layers, [layerId]);
@@ -919,6 +923,16 @@ function LayerContextMenuInner({
         <ContextMenuItem onClick={handleWrapInBlock} disabled={isLocked || !canWrap}>
           Wrap in block
           <ContextMenuShortcut>⌥⌘G</ContextMenuShortcut>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={() => requestLayerMove(layerId, 'out')} disabled={isLocked || !canMoveOut}>
+          Move out
+          <ContextMenuShortcut>⌘←</ContextMenuShortcut>
+        </ContextMenuItem>
+
+        <ContextMenuItem onClick={() => requestLayerMove(layerId, 'in')} disabled={isLocked || !canMoveIn}>
+          Move into above
+          <ContextMenuShortcut>⌘→</ContextMenuShortcut>
         </ContextMenuItem>
 
         <ContextMenuItem

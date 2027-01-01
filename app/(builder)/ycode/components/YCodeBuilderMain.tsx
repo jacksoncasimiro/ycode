@@ -93,6 +93,7 @@ import { exitPreviewOnEscape } from '@/lib/preview-shortcuts';
 import { hasTextSelection } from '@/lib/utils';
 import { getStyleIds } from '@/lib/layer-style-resolve';
 import { findLayerById, getClassesString, removeLayerById, canCopyLayer, canDeleteLayer, regenerateIdsWithInteractionRemapping, findParentAndIndex, insertLayerAfter, updateLayerProps, getLayerIndexes, removeRichTextSublayer, canPasteIntoParent, canHaveChildren, LINK_NESTING_ERROR } from '@/lib/layer-utils';
+import { MOVE_LAYER_EVENT, moveLayerTo, requestLayerMove, type MoveLayerDetail } from '@/lib/move-layer';
 import { wrapLayersInBlock } from '@/lib/wrap-layers';
 import { cloneDeep } from 'lodash';
 
@@ -1569,6 +1570,22 @@ export default function YCodeBuilder({ children }: YCodeBuilderProps = {} as YCo
     }
   }, [pendingAiComponentExit, handleExitComponentEditMode]);
 
+  // Move a layer one step (Layers panel buttons, context menu, Cmd + Left/Right)
+  useEffect(() => {
+    const handleMoveLayer = (event: Event) => {
+      const { layerId, direction } = (event as CustomEvent<MoveLayerDetail>).detail;
+      const result = moveLayerTo(getCurrentLayers(), layerId, direction);
+      if (!result) return;
+      updateCurrentLayers(result.layers);
+      if (!editingComponentId && liveLayerUpdates) {
+        liveLayerUpdates.broadcastLayerUpdate(result.container.id, { children: result.container.children });
+      }
+    };
+
+    window.addEventListener(MOVE_LAYER_EVENT, handleMoveLayer);
+    return () => window.removeEventListener(MOVE_LAYER_EVENT, handleMoveLayer);
+  }, [getCurrentLayers, updateCurrentLayers, editingComponentId, liveLayerUpdates]);
+
   // Global keyboard shortcuts — reads selection from refs to avoid recreating handler on every selection change
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1970,6 +1987,15 @@ export default function YCodeBuilder({ children }: YCodeBuilderProps = {} as YCo
               }
               setSelectedLayerId(result.wrapper.id);
             }
+          }
+        }
+
+        // Move out / in one level: Cmd/Ctrl + Left / Right
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !isContentOnlyRole) {
+          if (!isInputFocused && (currentPageId || editingComponentId) && selectedLayerId && selectedLayerIds.length <= 1) {
+            e.preventDefault(); // The browser would go back or forward
+            requestLayerMove(selectedLayerId, e.key === 'ArrowLeft' ? 'out' : 'in');
+            return;
           }
         }
 
