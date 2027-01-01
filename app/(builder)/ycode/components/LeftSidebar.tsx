@@ -414,6 +414,7 @@ const LeftSidebar = React.memo(function LeftSidebar({
                     <ToggleAllLayersButton layers={layersForCurrentPage} />
                     <Button
                       size="xs" variant="secondary"
+                      className="ml-2"
                       onClick={() => setShowElementLibrary(prev => !prev)}
                     >
                       <Icon name="plus" className={`${showElementLibrary ? 'rotate-45' : 'rotate-0'} transition-transform duration-100`} />
