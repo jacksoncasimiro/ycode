@@ -8,7 +8,7 @@ import { getLayerFromTemplate } from '@/lib/templates/blocks';
 import type { Layer } from '@/types';
 
 /** Layers that only work as a direct child of a specific parent. */
-const FIXED_PARENT_LAYER_NAMES = new Set([
+export const FIXED_PARENT_LAYER_NAMES = new Set([
   'body', 'thead', 'tbody', 'tr', 'th', 'td', 'option', 'slides', 'slide', 'slideBullet',
 ]);
 
