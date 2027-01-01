@@ -653,6 +653,7 @@ function mapClassToDesignValue(className: string, property: string): string | un
     skewY: 'skew-y-',
     transformOrigin: 'origin-',
     backdropBlur: 'backdrop-blur-',
+    mixBlendMode: 'mix-blend-',
   };
 
   const knownPrefix = multiSegmentPrefixes[property];

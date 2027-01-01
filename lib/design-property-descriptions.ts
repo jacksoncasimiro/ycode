@@ -92,6 +92,7 @@ const DESIGN_PROPERTY_DESCRIPTIONS: Record<string, string> = {
   boxShadow: 'Shadow around the element.',
   blur: 'Blurs the element.',
   backdropBlur: 'Blurs what is behind the element.',
+  mixBlendMode: 'How it mixes with what is behind it.',
   cursor: 'Pointer shown on hover.',
 
   // Transforms
