@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ComponentVariantsSection from './ComponentVariantsSection';
 import LayersTree from './LayersTree';
 import LeftSidebarPages, { type LeftSidebarPagesHandle } from './LeftSidebarPages';
+import ToggleAllLayersButton from './ToggleAllLayersButton';
 
 // Lazy-loaded components (heavy, not needed immediately)
 const ElementLibrary = lazy(() => import('./ElementLibrary'));
@@ -407,7 +408,8 @@ const LeftSidebar = React.memo(function LeftSidebar({
               <header className="py-5 flex justify-between shrink-0 z-20">
                 <span className="font-medium">{editingComponentId && editingComponent ? editingComponent.name : 'Layers'}</span>
                 {!readOnly && (
-                  <div className="-my-1">
+                  <div className="-my-1 flex items-center gap-1">
+                    <ToggleAllLayersButton layers={layersForCurrentPage} />
                     <Button
                       size="xs" variant="secondary"
                       onClick={() => setShowElementLibrary(prev => !prev)}
